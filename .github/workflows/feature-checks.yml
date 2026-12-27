@@ -46,13 +46,18 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/toystore
 
-      - name: Start the app and check it
+      - name: Build the Docker image and check it
         run: |
-          npm start &
+          docker build --build-arg APP_VERSION=${{ github.sha }} -t toystore-backend:test .
+          docker run -d --name app --network host -e DATABASE_URL toystore-backend:test
           curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors http://localhost:3000/ready
           curl --fail --silent --show-error http://localhost:3000/products > /dev/null
         env:
           DATABASE_URL: postgres://postgres:test@localhost:5432/toystore
+
+      - name: Show the container log if something failed
+        if: failure()
+        run: docker logs app
 
       - name: SonarQube scan and Quality Gate
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
